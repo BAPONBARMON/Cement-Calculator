@@ -36,14 +36,48 @@ body{
   border:1px solid var(--green);
   border-radius:14px;
   padding:18px;
-  box-shadow:0 0 20px var(--soft);
+  box-shadow:0 0 15px var(--soft);
 }
 
 h1{
   text-align:center;
   margin:0 0 14px;
   font-size:22px;
-  text-shadow:0 0 8px var(--green);
+}
+
+/* Tab Navigation - Glowing এফেক্ট আতৰোৱা হৈছে */
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 10px;
+  background: #000;
+  color: var(--green);
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.tab-btn.active {
+  background: var(--green);
+  color: #000;
+  /* গ্ল' হটাই সাধাৰণ সেউজীয়া বৰ্ডাৰ ৰখা হৈছে */
+  border-color: var(--green);
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
 }
 
 .label{
@@ -51,15 +85,29 @@ h1{
   margin:10px 0 6px;
 }
 
-input{
+input, select {
   width:100%;
   padding:12px;
   background:#000;
   color:var(--green);
   border:1px solid var(--green);
   border-radius:8px;
-  font-size:16px;
+  font-size:15px;
   outline:none;
+}
+
+.sample-group {
+  display: flex;
+  gap: 8px;
+}
+
+.sample-group input {
+  flex: 2;
+}
+
+.sample-group select {
+  flex: 1;
+  cursor: pointer;
 }
 
 input::placeholder{
@@ -72,20 +120,14 @@ input::placeholder{
   border:1px dashed var(--green);
   border-radius:10px;
   background:#000;
-  text-align:center;
-  font-size:16px;
+  text-align:left;
+  font-size:14px;
+  line-height: 1.6;
   min-height:54px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  box-shadow: inset 0 0 10px var(--soft);
 }
 
-.footer{
-  margin-top:14px;
-  font-size:12px;
-  text-align:center;
-  opacity:0.7;
+.result-center {
+  text-align: center;
 }
 </style>
 </head>
@@ -95,70 +137,158 @@ input::placeholder{
 <div class="card">
   <h1>Cement Calculator</h1>
 
-  <!-- MT INPUT (UPPER) -->
-  <div class="label">Metric Ton (MT)</div>
-  <input type="number" step="any" id="tons"
-         placeholder="e.g. 2">
-
-  <!-- BAGS INPUT (LOWER) -->
-  <div class="label">Cement Bags (50 kg per bag)</div>
-  <input type="number" step="any" id="bags"
-         placeholder="e.g. 40">
-
-  <div class="result" id="result">
-    Result will shown here
+  <!-- Tabs Navigation -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('normal')">Normal</button>
+    <button class="tab-btn" onclick="switchTab('advance')">Advance</button>
   </div>
 
-  <div class="footer">
-    1 Metric Ton = 20 Cement Bags
+  <!-- NORMAL TAB -->
+  <div id="normalTab" class="tab-content active">
+    <div class="label">Metric Ton (MT)</div>
+    <input type="number" step="any" id="tons" placeholder="e.g. 2">
+
+    <div class="label">Cement Bags (50 kg per bag)</div>
+    <input type="number" step="any" id="bags" placeholder="e.g. 40">
+
+    <div class="result result-center" id="resultNormal">
+      Result will be shown here
+    </div>
+  </div>
+
+  <!-- ADVANCE TAB -->
+  <div id="advanceTab" class="tab-content">
+    <div class="label">Total Needed Cement (MT)</div>
+    <input type="number" step="any" id="totalNeedMT" placeholder="e.g. 35">
+
+    <div class="label">Sample Cement</div>
+    <div class="sample-group">
+      <input type="number" step="any" id="sampleValue" placeholder="e.g. 8 or 0.4">
+      <select id="sampleType">
+        <option value="bags">Bags</option>
+        <option value="mt">MT</option>
+      </select>
+    </div>
+
+    <div class="result" id="resultAdvance">
+      <div style="text-align: center;">Enter values to compute advance split</div>
+    </div>
   </div>
 </div>
 
 <script>
+// Tab Switch Logic
+function switchTab(tabName) {
+  const tabs = document.querySelectorAll('.tab-btn');
+  const contents = document.querySelectorAll('.tab-content');
+
+  tabs.forEach(tab => tab.classList.remove('active'));
+  contents.forEach(content => content.classList.remove('active'));
+
+  if (tabName === 'normal') {
+    tabs[0].classList.add('active');
+    document.getElementById('normalTab').classList.add('active');
+  } else {
+    tabs[1].classList.add('active');
+    document.getElementById('advanceTab').classList.add('active');
+  }
+}
+
+// --- NORMAL CALCULATOR LOGIC ---
 const bagsInput = document.getElementById("bags");
 const tonsInput = document.getElementById("tons");
-const resultBox = document.getElementById("result");
+const resultNormal = document.getElementById("resultNormal");
 
-let active = null;
+let activeNormal = null;
 
 tonsInput.addEventListener("input", () => {
-  active = "tons";
-  calculate();
+  activeNormal = "tons";
+  calculateNormal();
 });
 
 bagsInput.addEventListener("input", () => {
-  active = "bags";
-  calculate();
+  activeNormal = "bags";
+  calculateNormal();
 });
 
-function calculate(){
-  if(active === "tons"){
+function calculateNormal(){
+  if(activeNormal === "tons"){
     const tons = parseFloat(tonsInput.value);
     if(isNaN(tons)){
-      resultBox.innerText = "Result Will Shown Here";
+      resultNormal.innerText = "Result will be shown here";
       bagsInput.value = "";
       return;
     }
     const bags = tons * 20;
     bagsInput.value = bags.toFixed(2);
-    resultBox.innerText =
-      `${tons} Metric Ton = ${bags.toFixed(2)} Bags`;
+    resultNormal.innerText = `${tons} Metric Ton = ${bags.toFixed(2)} Bags`;
   }
 
-  if(active === "bags"){
+  if(activeNormal === "bags"){
     const bags = parseFloat(bagsInput.value);
     if(isNaN(bags)){
-      resultBox.innerText = "Result Will Shown Here";
+      resultNormal.innerText = "Result will be shown here";
       tonsInput.value = "";
       return;
     }
     const tons = bags / 20;
     tonsInput.value = tons.toFixed(3);
-    resultBox.innerText =
-      `${bags} Bags = ${tons.toFixed(3)} Metric Ton`;
+    resultNormal.innerText = `${bags} Bags = ${tons.toFixed(3)} Metric Ton`;
   }
+}
+
+// --- ADVANCE CALCULATOR LOGIC ---
+const totalNeedMTInput = document.getElementById("totalNeedMT");
+const sampleValueInput = document.getElementById("sampleValue");
+const sampleTypeSelect = document.getElementById("sampleType");
+const resultAdvance = document.getElementById("resultAdvance");
+
+totalNeedMTInput.addEventListener("input", calculateAdvance);
+sampleValueInput.addEventListener("input", calculateAdvance);
+sampleTypeSelect.addEventListener("change", calculateAdvance);
+
+function calculateAdvance() {
+  const totalMT = parseFloat(totalNeedMTInput.value);
+  const sampleVal = parseFloat(sampleValueInput.value);
+  const sampleType = sampleTypeSelect.value;
+
+  if (isNaN(totalMT) || totalMT <= 0) {
+    resultAdvance.innerHTML = `<div style="text-align: center;">Please enter valid total cement needed (MT)</div>`;
+    return;
+  }
+
+  let sampleMT = 0;
+  let sampleBags = 0;
+
+  if (!isNaN(sampleVal) && sampleVal > 0) {
+    if (sampleType === "bags") {
+      sampleBags = sampleVal;
+      sampleMT = sampleBags / 20;
+    } else {
+      sampleMT = sampleVal;
+      sampleBags = sampleMT * 20;
+    }
+  }
+
+  if (sampleMT > totalMT) {
+    resultAdvance.innerHTML = `<div style="text-align: center; color:#ff3333;">⚠️ Sample cannot be greater than total needed cement!</div>`;
+    return;
+  }
+
+  const mainMT = totalMT - sampleMT;
+  const mainBags = mainMT * 20;
+  const totalBags = totalMT * 20;
+
+  resultAdvance.innerHTML = `
+    <div><b>📦 Main Cement:</b> ${mainMT.toFixed(3)} MT (${mainBags.toFixed(1)} Bags)</div>
+    <div><b>🧪 Sample Cement:</b> ${sampleMT.toFixed(3)} MT (${sampleBags.toFixed(1)} Bags)</div>
+    <div><b>🚛 Total Dispatch:</b> ${totalMT.toFixed(3)} MT (${totalBags.toFixed(1)} Bags)</div>
+    <hr style="border: 0.5px solid var(--green); margin: 8px 0;">
+    <div><b>📝 Total need to create P.O:</b> ${mainMT.toFixed(3)} MT</div>
+  `;
 }
 </script>
 
 </body>
 </html>
+
